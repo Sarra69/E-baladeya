@@ -1,0 +1,92 @@
+<nav class="site-nav navbar navbar-expand-lg" aria-label="Main navigation">
+  <div class="container nav-inner">
+    <a class="brand navbar-brand" href="{% url 'home' %}">
+      <span class="brand-mark" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </span>
+      <span>E-<strong>Baladiya</strong></span>
+    </a>
+
+    <button
+      class="navbar-toggler"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#mainNav"
+      aria-controls="mainNav"
+      aria-expanded="false"
+      aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav mx-auto gap-lg-4">
+        <li>
+          <a class="nav-link" href="{% url 'services' %}">{{ t.nav_services|default:'Services' }}</a>
+        </li>
+        {% if is_employee_user %}
+        <li>
+          <a class="nav-link" href="{% url 'employee_citizens_directory' %}">{{ t.side_citizens|default:'Citizens' }}</a>
+        </li>
+        {% if is_admin_user %}
+        <li>
+          <a class="nav-link" href="{% url 'admin_settings' %}">{{ t.side_settings|default:'Settings' }}</a>
+        </li>
+        {% endif %}
+        {% elif not user.is_authenticated %}
+        <li>
+          <a class="nav-link" href="{% url 'home' %}#how-it-works">{{ t.nav_how|default:'How it works' }}</a>
+        </li>
+        {% endif %}
+      </ul>
+
+      <div class="nav-actions d-flex align-items-center flex-wrap gap-3">
+        <form method="post" action="{% url 'set_language' %}" class="lang-switch-form d-inline-flex align-items-center gap-1 m-0">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" name="language" value="en" class="language-switch {% if current_lang == 'en' %}active-lang{% endif %}">EN</button>
+          <span class="lang-sep">/</span>
+          <button type="submit" name="language" value="fr" class="language-switch {% if current_lang == 'fr' %}active-lang{% endif %}">FR</button>
+          <span class="lang-sep">/</span>
+          <button type="submit" name="language" value="ar" class="language-switch {% if current_lang == 'ar' %}active-lang{% endif %}">العربية</button>
+        </form>
+
+        {% if user.is_authenticated %}
+          {% if is_employee_user %}
+            <a class="nav-portal-btn" href="{% url 'employee_dashboard' %}">
+              {% if is_admin_user %}
+                {% if current_lang == 'ar' %}بوابة المدير{% elif current_lang == 'fr' %}Portail Admin{% else %}Admin Portal{% endif %}
+              {% else %}
+                {% if current_lang == 'ar' %}بوابة العون البلدي{% elif current_lang == 'fr' %}Portail Agent{% else %}Agent Portal{% endif %}
+              {% endif %}
+              <span aria-hidden="true">↗</span>
+            </a>
+          {% else %}
+            <a class="nav-login" href="{% url 'dashboard' %}">{{ t.nav_dashboard|default:'My Space' }}</a>
+            <a class="nav-login position-relative" href="{% url 'citizen_notifications' %}">
+              {{ t.nav_notifications|default:'Alerts' }}
+              {% if unread_notifications_count %}
+                <span class="notif-badge">{{ unread_notifications_count }}</span>
+              {% endif %}
+            </a>
+            <a class="nav-login" href="{% url 'citizen_profile' %}">{{ t.nav_profile|default:'Profile' }}</a>
+          {% endif %}
+
+          <form method="post" action="{% url 'logout' %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-dark btn-sm px-3">
+              {{ t.nav_logout|default:'Log out' }}
+            </button>
+          </form>
+        {% else %}
+          <a class="nav-login" href="{% url 'login' %}">{{ t.nav_login|default:'Log in' }}</a>
+          <a class="btn btn-dark btn-sm px-3" href="{% url 'register' %}">
+            {{ t.nav_register|default:'Create account' }}
+            <span class="arrow">↗</span>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>

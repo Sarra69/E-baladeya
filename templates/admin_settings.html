@@ -1,0 +1,405 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.side_settings }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<div class="employee-layout">
+  {% include 'components/employee_sidebar.html' %}
+  <main class="employee-main">
+    <div class="page-head">
+      <div>
+        <p class="section-kicker">{{ t.admin_portal }}</p>
+        <h1>{{ t.side_settings }}</h1>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+        <a class="btn btn-dark btn-sm" href="{% url 'admin_full_database_export_csv' %}">
+          {% if current_lang == 'ar' %}تصدير قاعدة البيانات الشاملة (CSV) ↧{% elif current_lang == 'fr' %}Exporter toute la base (CSV) ↧{% else %}Export Full Database (CSV) ↧{% endif %}
+        </a>
+        <a class="btn btn-outline-dark btn-sm" href="{% url 'admin_full_database_export_json' %}">
+          {% if current_lang == 'ar' %}تصدير (JSON) ↧{% elif current_lang == 'fr' %}Exporter (JSON) ↧{% else %}Export (JSON) ↧{% endif %}
+        </a>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message|t_msg:current_lang }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="mb-4">
+      <details class="document-box">
+        <summary class="fw-semibold" style="cursor:pointer;">
+          + {% if current_lang == 'ar' %}إضافة مستخدم جديد (مواطن / عون بلدي / مدير){% elif current_lang == 'fr' %}Ajouter un utilisateur (Citoyen / Agent / Admin){% else %}Add Platform Account (Citizen / Agent / Admin){% endif %}
+        </summary>
+        <form method="post" class="mt-3">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="create_user">
+          <div class="row g-2">
+            <div class="col-md-3">
+              <input type="text" name="first_name" required class="form-control form-control-sm" placeholder="{{ t.first_name }}">
+            </div>
+            <div class="col-md-3">
+              <input type="text" name="last_name" required class="form-control form-control-sm" placeholder="{{ t.last_name }}">
+            </div>
+            <div class="col-md-3">
+              <input type="email" name="email" required class="form-control form-control-sm" placeholder="{{ t.email_address }}">
+            </div>
+            <div class="col-md-3">
+              <input type="password" name="password" required minlength="8" class="form-control form-control-sm" placeholder="{{ t.password }} (8+)">
+            </div>
+            <div class="col-md-3">
+              <select name="role" class="form-control form-control-sm">
+                {% for code, label in role_choices %}
+                  <option value="{{ code }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <input type="text" name="cin" maxlength="8" class="form-control form-control-sm" placeholder="CIN ({% if current_lang == 'ar' %}اختياري{% elif current_lang == 'fr' %}optionnel{% else %}optional{% endif %})">
+            </div>
+            <div class="col-md-3">
+              <input type="text" name="phone" class="form-control form-control-sm" placeholder="{{ t.phone_optional }}">
+            </div>
+            <div class="col-md-3">
+              <button type="submit" class="btn btn-dark btn-sm w-100">
+                {% if current_lang == 'ar' %}إنشاء الحساب ↗{% elif current_lang == 'fr' %}Créer le compte ↗{% else %}Create account ↗{% endif %}
+              </button>
+            </div>
+          </div>
+        </form>
+      </details>
+    </div>
+
+    <div class="request-list mb-4">
+      <h3 class="mb-3">{% if current_lang == 'ar' %}المستخدمون والأدوار{% elif current_lang == 'fr' %}Utilisateurs et rôles{% else %}Users &amp; roles{% endif %}</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ t.email_address }}</th>
+              <th>{{ t.col_citizen }}</th>
+              <th>{% if current_lang == 'ar' %}الصفة{% elif current_lang == 'fr' %}Rôle{% else %}Role{% endif %}</th>
+              <th>{{ t.col_status }}</th>
+              <th>{{ t.col_action }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for account in users %}
+            <tr>
+              <td><strong>{{ account.email }}</strong></td>
+              <td>{{ account.get_full_name|default:"—" }}</td>
+              <td>
+                <form method="post" class="d-flex gap-2 align-items-center m-0">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="update_user_role">
+                  <input type="hidden" name="user_id" value="{{ account.pk }}">
+                  <select name="role" class="form-control form-control-sm" style="max-width:160px;">
+                    {% for code, label in role_choices %}
+                    <option value="{{ code }}" {% if account.profile.role == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <button type="submit" class="btn btn-outline-dark btn-sm">{{ t.save_changes }}</button>
+                </form>
+              </td>
+              <td>
+                {% if account.is_active %}
+                  <span class="status complete">{% if current_lang == 'ar' %}نشط{% elif current_lang == 'fr' %}Actif{% else %}Active{% endif %}</span>
+                {% else %}
+                  <span class="status issue">{% if current_lang == 'ar' %}معطّل{% elif current_lang == 'fr' %}Inactif{% else %}Disabled{% endif %}</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex flex-wrap gap-1">
+                  <button
+                    type="button"
+                    class="btn btn-outline-dark btn-sm js-edit-user"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editUserModal"
+                    data-id="{{ account.pk }}"
+                    data-first="{{ account.first_name|escape }}"
+                    data-last="{{ account.last_name|escape }}"
+                    data-email="{{ account.email|escape }}"
+                    data-cin="{{ account.profile.cin|default:''|escape }}"
+                    data-phone="{{ account.profile.phone|default:''|escape }}"
+                    data-role="{{ account.profile.role|default:'citizen' }}"
+                  >{% if current_lang == 'ar' %}تعديل{% elif current_lang == 'fr' %}Modifier{% else %}Edit{% endif %}</button>
+                  {% if account.pk != request.user.pk %}
+                  <form method="post" class="m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle_user_active">
+                    <input type="hidden" name="user_id" value="{{ account.pk }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                      {% if account.is_active %}{% if current_lang == 'ar' %}تعطيل{% elif current_lang == 'fr' %}Désactiver{% else %}Deactivate{% endif %}{% else %}{% if current_lang == 'ar' %}تفعيل{% elif current_lang == 'fr' %}Activer{% else %}Activate{% endif %}{% endif %}
+                    </button>
+                  </form>
+                  <form method="post" class="m-0" onsubmit="return confirm('{% if current_lang == 'ar' %}حذف هذا الحساب نهائياً؟{% elif current_lang == 'fr' %}Supprimer définitivement ce compte ?{% else %}Delete this account permanently?{% endif %}');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_user">
+                    <input type="hidden" name="user_id" value="{{ account.pk }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">{% if current_lang == 'ar' %}حذف{% elif current_lang == 'fr' %}Supprimer{% else %}Delete{% endif %}</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="request-list">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h3 class="m-0">{{ t.nav_services }}</h3>
+      </div>
+
+      <details class="document-box mb-3">
+        <summary class="fw-semibold" style="cursor:pointer;">
+          + {% if current_lang == 'ar' %}إضافة خدمة بلدية جديدة{% elif current_lang == 'fr' %}Ajouter un nouveau service municipal{% else %}Add New Municipal Service{% endif %}
+        </summary>
+        <form method="post" class="mt-3">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="create_service">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <input type="text" name="service_name" required class="form-control form-control-sm" placeholder="{% if current_lang == 'ar' %}اسم الخدمة البلدية (مثلاً: شهادة في عدم هدم){% elif current_lang == 'fr' %}Nom du service municipal{% else %}Municipal service name{% endif %}">
+            </div>
+            <div class="col-md-3">
+              <select name="category_slug" class="form-control form-control-sm">
+                {% for slug, label in category_choices %}
+                  <option value="{{ slug }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-3">
+              <select name="processing_type" class="form-control form-control-sm">
+                {% for code, label in processing_choices %}
+                  <option value="{{ code }}" {% if code == 'manual_review' %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-8">
+              <input type="text" name="description" class="form-control form-control-sm" placeholder="{% if current_lang == 'ar' %}وصف مختصر للخدمة{% elif current_lang == 'fr' %}Brève description du service{% else %}Short description{% endif %}">
+            </div>
+            <div class="col-md-4">
+              <input type="text" name="fee" class="form-control form-control-sm" placeholder="{% if current_lang == 'ar' %}المعلوم (مثلاً: 0.500 د.ت أو مجاني){% elif current_lang == 'fr' %}Frais (ex: 0,500 DT ou Gratuit){% else %}Fee (e.g. 0.500 TND or Free){% endif %}">
+            </div>
+            <div class="col-12">
+              <textarea name="required_docs" rows="3" class="form-control form-control-sm" placeholder="{% if current_lang == 'ar' %}الوثائق المطلوبة (وثيقة في كل سطر، مثلاً:&#10;نسخة من بطاقة التعريف الوطنية&#10;مطلب كتابي ممضى){% elif current_lang == 'fr' %}Pièces requises (une par ligne){% else %}Required documents (one per line){% endif %}"></textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-dark btn-sm mt-3">
+            {% if current_lang == 'ar' %}إضافة الخدمة البلدية ↗{% elif current_lang == 'fr' %}Ajouter le service ↗{% else %}Add municipal service ↗{% endif %}
+          </button>
+        </form>
+      </details>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ t.col_service }}</th>
+              <th>{% if current_lang == 'ar' %}الصنف{% elif current_lang == 'fr' %}Catégorie{% else %}Category{% endif %}</th>
+              <th>{{ t.required_documents }}</th>
+              <th>{{ t.total_requests }}</th>
+              <th>{{ t.col_action }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for svc in services %}
+            {% if svc.is_active %}
+            <tr>
+              <td>
+                <strong>{{ svc|svc_name:current_lang }}</strong>
+              </td>
+              <td>{{ svc|svc_cat:current_lang }}</td>
+              <td>{{ svc.docs_count }}</td>
+              <td>{{ svc.apps_count }}</td>
+              <td>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                  <form method="post" class="d-flex flex-wrap gap-2 align-items-center m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_service">
+                    <input type="hidden" name="service_id" value="{{ svc.pk }}">
+                    <select name="processing_type" class="form-control form-control-sm" style="max-width:175px;">
+                      {% for code, label in processing_choices %}
+                      <option value="{{ code }}" {% if svc.processing_type == code %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                    <select name="is_active" class="form-control form-control-sm" style="max-width:105px;">
+                      <option value="1" {% if svc.is_active %}selected{% endif %}>{% if current_lang == 'ar' %}نشط{% elif current_lang == 'fr' %}Actif{% else %}Active{% endif %}</option>
+                      <option value="0" {% if not svc.is_active %}selected{% endif %}>{% if current_lang == 'ar' %}غير نشط{% elif current_lang == 'fr' %}Inactif{% else %}Inactive{% endif %}</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-dark btn-sm">{{ t.save_changes }}</button>
+                  </form>
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm js-edit-service"
+                    data-bs-toggle="modal"
+                    data-bs-target="#editServiceModal"
+                    data-id="{{ svc.pk }}"
+                    data-name="{{ svc.name|escape }}"
+                    data-category="{{ svc.category_slug|escape }}"
+                    data-desc="{{ svc.description|escape }}"
+                    data-fee="{{ svc.fee|escape }}"
+                    data-proc="{{ svc.processing_type|escape }}"
+                    data-active="{% if svc.is_active %}1{% else %}0{% endif %}"
+                  >{% if current_lang == 'ar' %}تعديل{% elif current_lang == 'fr' %}Modifier{% else %}Edit{% endif %}</button>
+                  <form method="post" class="m-0" onsubmit="return confirm('{% if current_lang == 'ar' %}حذف هذه الخدمة البلدية من قاعدة البيانات؟{% elif current_lang == 'fr' %}Supprimer ce service municipal de la base ?{% else %}Delete this municipal service from the database?{% endif %}');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_service">
+                    <input type="hidden" name="service_id" value="{{ svc.pk }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">{% if current_lang == 'ar' %}حذف{% elif current_lang == 'fr' %}Supprimer{% else %}Delete{% endif %}</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <details class="mt-3">
+        <summary class="small muted" style="cursor:pointer;">
+          {% if current_lang == 'ar' %}عرض الخدمات غير النشطة / المؤرشفة{% elif current_lang == 'fr' %}Afficher les services inactifs / archivés{% else %}Show inactive / archived services{% endif %}
+        </summary>
+        <div class="table-wrap mt-2">
+          <table class="data-table">
+            <tbody>
+              {% for svc in services %}
+              {% if not svc.is_active %}
+              <tr style="opacity:0.8;">
+                <td><strong>{{ svc|svc_name:current_lang }}</strong></td>
+                <td>{{ svc|svc_cat:current_lang }}</td>
+                <td>
+                  <form method="post" class="d-inline m-0">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_service">
+                    <input type="hidden" name="service_id" value="{{ svc.pk }}">
+                    <input type="hidden" name="processing_type" value="{{ svc.processing_type }}">
+                    <input type="hidden" name="is_active" value="1">
+                    <button type="submit" class="btn btn-outline-dark btn-sm">{% if current_lang == 'ar' %}إعادة تفعيل{% elif current_lang == 'fr' %}Réactiver{% else %}Reactivate{% endif %}</button>
+                  </form>
+                </td>
+              </tr>
+              {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </main>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_user_details">
+        <input type="hidden" name="user_id" id="eu_id">
+        <div class="modal-header">
+          <h5 class="modal-title">{% if current_lang == 'ar' %}تعديل معطيات المستخدم{% elif current_lang == 'fr' %}Modifier l'utilisateur{% else %}Edit User{% endif %}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-6"><label class="form-label">{{ t.first_name }}</label><input type="text" name="first_name" id="eu_first" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="form-label">{{ t.last_name }}</label><input type="text" name="last_name" id="eu_last" class="form-control form-control-sm"></div>
+            <div class="col-12"><label class="form-label">{{ t.email_address }}</label><input type="email" name="email" id="eu_email" required class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="form-label">CIN</label><input type="text" name="cin" id="eu_cin" maxlength="8" class="form-control form-control-sm"></div>
+            <div class="col-6"><label class="form-label">{{ t.phone_optional }}</label><input type="text" name="phone" id="eu_phone" class="form-control form-control-sm"></div>
+            <div class="col-12">
+              <label class="form-label">{% if current_lang == 'ar' %}الصفة{% elif current_lang == 'fr' %}Rôle{% else %}Role{% endif %}</label>
+              <select name="role" id="eu_role" class="form-control form-control-sm">
+                {% for code, label in role_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">{% if current_lang == 'ar' %}إلغاء{% elif current_lang == 'fr' %}Annuler{% else %}Cancel{% endif %}</button>
+          <button type="submit" class="btn btn-dark btn-sm">{{ t.save_changes }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Municipal Service Modal -->
+<div class="modal fade" id="editServiceModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_service">
+        <input type="hidden" name="service_id" id="es_id">
+        <div class="modal-header">
+          <h5 class="modal-title">{% if current_lang == 'ar' %}تعديل الخدمة البلدية{% elif current_lang == 'fr' %}Modifier le service municipal{% else %}Edit Municipal Service{% endif %}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-12"><label class="form-label">{{ t.col_service }}</label><input type="text" name="service_name" id="es_name" required class="form-control form-control-sm"></div>
+            <div class="col-6">
+              <label class="form-label">{% if current_lang == 'ar' %}الصنف{% elif current_lang == 'fr' %}Catégorie{% else %}Category{% endif %}</label>
+              <select name="category_slug" id="es_cat" class="form-control form-control-sm">
+                {% for slug, label in category_choices %}<option value="{{ slug }}">{{ label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6"><label class="form-label">{% if current_lang == 'ar' %}المعلوم{% elif current_lang == 'fr' %}Frais{% else %}Fee{% endif %}</label><input type="text" name="fee" id="es_fee" class="form-control form-control-sm"></div>
+            <div class="col-6">
+              <label class="form-label">{% if current_lang == 'ar' %}طريقة المعالجة{% elif current_lang == 'fr' %}Traitement{% else %}Processing{% endif %}</label>
+              <select name="processing_type" id="es_proc" class="form-control form-control-sm">
+                {% for code, label in processing_choices %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">{{ t.col_status }}</label>
+              <select name="is_active" id="es_active" class="form-control form-control-sm">
+                <option value="1">{% if current_lang == 'ar' %}نشط{% elif current_lang == 'fr' %}Actif{% else %}Active{% endif %}</option>
+                <option value="0">{% if current_lang == 'ar' %}غير نشط{% elif current_lang == 'fr' %}Inactif{% else %}Inactive{% endif %}</option>
+              </select>
+            </div>
+            <div class="col-12"><label class="form-label">{% if current_lang == 'ar' %}الوصف{% elif current_lang == 'fr' %}Description{% else %}Description{% endif %}</label><textarea name="description" id="es_desc" rows="3" class="form-control form-control-sm"></textarea></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">{% if current_lang == 'ar' %}إلغاء{% elif current_lang == 'fr' %}Annuler{% else %}Cancel{% endif %}</button>
+          <button type="submit" class="btn btn-dark btn-sm">{{ t.save_changes }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.js-edit-user').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.getElementById('eu_id').value = btn.dataset.id || '';
+      document.getElementById('eu_first').value = btn.dataset.first || '';
+      document.getElementById('eu_last').value = btn.dataset.last || '';
+      document.getElementById('eu_email').value = btn.dataset.email || '';
+      document.getElementById('eu_cin').value = btn.dataset.cin || '';
+      document.getElementById('eu_phone').value = btn.dataset.phone || '';
+      document.getElementById('eu_role').value = btn.dataset.role || 'citizen';
+    });
+  });
+  document.querySelectorAll('.js-edit-service').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.getElementById('es_id').value = btn.dataset.id || '';
+      document.getElementById('es_name').value = btn.dataset.name || '';
+      document.getElementById('es_cat').value = btn.dataset.category || 'civil-status';
+      document.getElementById('es_desc').value = btn.dataset.desc || '';
+      document.getElementById('es_fee').value = btn.dataset.fee || '';
+      document.getElementById('es_proc').value = btn.dataset.proc || 'manual_review';
+      document.getElementById('es_active').value = btn.dataset.active || '1';
+    });
+  });
+});
+</script>
+{% endblock %}

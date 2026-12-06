@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.stepper_documents }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell"><div class="container">
+  {% if service %}
+    <div class="stepper">
+      <div class="step done"><span class="step-number">✓</span> {{ t.stepper_service }}</div>
+      <div class="step current"><span class="step-number">2</span> {{ t.stepper_documents }}</div>
+      <div class="step"><span class="step-number">3</span> {{ t.stepper_verification }}</div>
+      <div class="step"><span class="step-number">4</span> {{ t.stepper_review }}</div>
+      <div class="step"><span class="step-number">5</span> {{ t.stepper_complete }}</div>
+    </div>
+
+    {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message|t_msg:current_lang }}</div>{% endfor %}{% endif %}
+    {% if application.status == 'additional_documents_required' and public_comments %}
+    <div class="alert alert-warning">
+      <strong>{% if current_lang == 'ar' %}طلب العون البلدي وثائق تكميلية:{% elif current_lang == 'fr' %}L'agent municipal demande des pièces complémentaires :{% else %}Municipal agent requested additional documents:{% endif %}</strong>
+      {% for comment in public_comments %}
+      <div class="mt-1">{{ comment.text }} <small class="muted">({{ comment.created_at|date:"d/m/Y, H:i" }})</small></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    {% if form.errors %}<div class="alert alert-danger">{{ form.errors }}</div>{% endif %}
+
+    <div class="row g-4 justify-content-center">
+      <div class="col-lg-8">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+          <div>
+            <p class="section-kicker mb-1">{{ service|svc_cat:current_lang }}</p>
+            <h1 class="mb-0">{{ t.upload_title }} {{ service|svc_name:current_lang }}</h1>
+          </div>
+          <span class="muted small">{{ application.reference_number }}</span>
+        </div>
+        {% if is_certificate_service %}
+        <p class="muted mb-3">{% if current_lang == 'en' %}Upload both sides of the same Tunisian CIN. Both images are required for 2-step template and registry verification.{% else %}{{ t.upload_cin_lead }}{% endif %}</p>
+        <form method="post" action="{% url 'document_upload_service' service.slug %}?application_id={{ application.pk }}" enctype="multipart/form-data" class="mt-3">
+          {% csrf_token %}
+          {% for side in upload_sides %}
+          <div class="upload-zone mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <strong>{% if current_lang == 'ar' %}{% if side.key == 'front' %}الوجه الأمامي لبطاقة التعريف الوطنية{% else %}الوجه الخلفي لبطاقة التعريف الوطنية{% endif %}{% elif current_lang == 'fr' %}{% if side.key == 'front' %}CIN — Face recto{% else %}CIN — Face verso{% endif %}{% else %}{{ side.label }}{% endif %} <span class="text-danger">*</span></strong>
+              {% if side.upload %}
+              <a class="text-link small" href="{% url 'citizen_document_download' side.upload.id %}">✓ {{ t.uploaded_tag }} · v{{ side.upload.version }}</a>
+              {% endif %}
+            </div>
+            <p class="mb-2">JPG, JPEG, PNG · Max {{ max_upload_size_bytes|filesizeformat }}</p>
+            {{ side.field }}
+            {% if side.field.errors %}<div class="text-danger mt-2">{{ side.field.errors }}</div>{% endif %}
+            <img id="cin-{{ side.key }}-preview"
+              class="mt-3 img-fluid rounded border"
+              alt="{{ side.label }} preview"
+              style="max-height: 240px;{% if not side.upload %}display:none;{% endif %}"
+              {% if side.upload %}src="{% url 'citizen_document_preview' side.upload.id %}"{% endif %}>
+          </div>
+          {% endfor %}
+          {% if not certificate_uploads_complete %}
+          <p class="small muted mb-3">{% if current_lang == 'ar' %}اختر الصورتين ثم اضغط على الزر أدناه.{% elif current_lang == 'fr' %}Choisissez les deux faces puis cliquez ci-dessous.{% else %}Choose both images and submit the upload form.{% endif %}</p>
+          {% endif %}
+          <button class="btn btn-dark" type="submit">{% if current_lang == 'en' %}Upload both CIN sides and verify ↗{% else %}{{ t.upload_both_btn }} ↗{% endif %}</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'document_upload_service' service.slug %}?application_id={{ application.pk }}" enctype="multipart/form-data" class="mt-3">
+          {% csrf_token %}
+          <input type="hidden" name="application_id" value="{{ application.pk }}">
+          <input type="hidden" name="batch_upload" value="1">
+          <input type="hidden" name="auto_verify" value="1">
+          {% for document in upload_documents %}
+          <div class="upload-zone mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <strong>{{ document|req_doc_name:current_lang }}{% if document.required %} <span class="text-danger">*</span>{% endif %}</strong>
+              {% for upload in application.uploaded_documents.all %}
+                {% if upload.is_active and upload.required_document_id == document.id %}
+                  <a class="text-link small" href="{% url 'citizen_document_download' upload.id %}">✓ {{ t.uploaded_tag }} · v{{ upload.version }}</a>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <p class="mb-1">{{ document|req_doc_desc:current_lang }}</p>
+            <small class="d-block mb-2">{{ document.accepted_file_types }}</small>
+            <input type="file" name="doc_{{ document.id }}" accept=".pdf,.jpg,.jpeg,.png" class="form-control">
+          </div>
+          {% endfor %}
+          <button class="btn btn-dark" type="submit">{% if current_lang == 'ar' %}إيداع الوثائق والتثبّت ↗{% elif current_lang == 'fr' %}Déposer les pièces et vérifier ↗{% else %}Upload documents &amp; verify ↗{% endif %}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <div class="form-panel"><p class="section-kicker">{{ t.stepper_documents }}</p><h1>{{ t.new_request_title }}</h1><a class="btn btn-dark" href="{% url 'application_create_generic' %}">{{ t.choose_service }} ↗</a></div>
+  {% endif %}
+</div></section>
+{% if is_certificate_service %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    [["id_front_file", "cin-front-preview"], ["id_back_file", "cin-back-preview"]]
+      .forEach(function (pair) {
+        var input = document.getElementById(pair[0]);
+        var preview = document.getElementById(pair[1]);
+        if (!input || !preview) return;
+        input.addEventListener("change", function () {
+          if (!input.files || !input.files[0]) return;
+          preview.src = URL.createObjectURL(input.files[0]);
+          preview.style.display = "block";
+        });
+      });
+  });
+</script>
+{% endif %}
+{% endblock %}

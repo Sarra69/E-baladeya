@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Certificate status | E-Baladiya{% endblock %}
+{% block content %}
+<section class="app-shell">
+  <div class="container">
+    <div class="form-panel">
+      <p class="section-kicker">Public certificate verification</p>
+      <h1>Prototype document status</h1>
+      <p class="status {% if status == 'VALID' %}complete{% elif status == 'REVOKED' %}rejected{% else %}pending{% endif %}">{{ status }}</p>
+      {% if document %}
+      <dl>
+        <dt>Certificate reference</dt>
+        <dd>{{ document.public_reference }}</dd>
+        <dt>Certificate type</dt>
+        <dd>{{ document.document_type }}</dd>
+        <dt>Issue date</dt>
+        <dd>{{ document.generated_at|date:"Y-m-d" }}</dd>
+      </dl>
+      {% endif %}
+      <p class="alert alert-warning">{{ prototype_notice }}</p>
+      <p class="muted">This page does not display citizen identity, birth details, or uploaded documents.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

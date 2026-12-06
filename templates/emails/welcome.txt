@@ -1,0 +1,12 @@
+Hello {{ recipient.first_name|default:recipient.email }},
+
+Welcome to E-Baladiya — your digital portal for Tunisian municipal procedures.
+
+You can now browse municipal services, submit requests online, track verification progress, and download issued certificates directly from your citizen dashboard.
+
+Log in: {{ login_url }}
+Browse services: {{ services_url }}
+
+—
+E-Baladiya Municipal Platform
+(This is an automated message; please do not reply with sensitive personal documents.)

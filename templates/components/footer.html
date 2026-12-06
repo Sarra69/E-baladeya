@@ -1,0 +1,15 @@
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-bottom border-0 pt-0">
+      <div class="d-flex align-items-center gap-4 flex-wrap">
+        <a class="brand footer-brand mb-0" href="{% url 'home' %}">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>E-<strong>Baladiya</strong></span>
+        </a>
+        <a href="{% url 'services' %}" class="small">{{ t.nav_services|default:'Services' }}</a>
+        <a href="mailto:bonjour@e-baladiya.tn" class="small">{{ t.footer_contact|default:'Contact' }}</a>
+      </div>
+      <span>© 2026 E-Baladiya · {% if current_lang == 'ar' %}تونس{% elif current_lang == 'fr' %}Tunis, Tunisie{% else %}Tunis, Tunisia{% endif %} <span class="tunisia-dot"></span></span>
+    </div>
+  </div>
+</footer>

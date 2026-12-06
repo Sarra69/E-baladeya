@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.nav_services }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell catalogue-page">
+  <div class="container">
+    <div class="page-head catalogue-head">
+      <div>
+        <p class="section-kicker">{{ t.catalogue_kicker }}</p>
+        <h1>{{ t.catalogue_title }}</h1>
+      </div>
+      <div class="catalogue-count"><strong id="service-count">{{ services|length }}</strong><span>{{ t.services_available }}</span></div>
+    </div>
+    <div class="catalogue-tools">
+      <label class="catalogue-search" for="service-search"><span aria-hidden="true">⌕</span><input id="service-search" type="search" placeholder="{{ t.search_placeholder }}" autocomplete="off"><kbd>/</kbd></label>
+      <div class="filter-bar" role="group" aria-label="Filter services by category">
+        <button class="filter-pill active" type="button" data-filter="all">{{ t.all_services }}</button>
+        {% for category in categories %}<button class="filter-pill" type="button" data-filter="{{ category.slug }}">{{ category|cat_name:current_lang }}</button>{% endfor %}
+      </div>
+    </div>
+    <div class="catalogue-sections">
+      {% for category in categories %}
+      <section class="catalogue-group" data-group="{{ category.slug }}">
+        <div class="catalogue-group-head">
+          <div><span class="group-index">0{{ forloop.counter }}</span><h2>{{ category|cat_name:current_lang }}</h2></div>
+          <span>{{ category.services|length }} {{ t.services_count_label }}</span>
+        </div>
+        <div class="row g-3">
+          {% for service in category.services %}
+          <div class="col-md-6 col-lg-4">
+            <a class="catalogue-card" data-service-card data-search="{{ service.name|lower }} {{ service|svc_name:'fr'|lower }} {{ service|svc_name:'ar'|lower }} {{ service.category|lower }}" href="{% url 'service_detail_slug' service.slug %}">
+              <span class="service-meta">{{ service|svc_proc:current_lang }}</span>
+              <h3>{{ service|svc_name:current_lang }}</h3>
+              <p>{{ service|svc_desc:current_lang }}</p>
+              <div class="service-foot">
+                <span>{{ service.required_documents_count }} {{ t.documents_label }}</span>
+                <strong>↗</strong>
+              </div>
+            </a>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+    <div class="empty-results" id="empty-results" hidden><strong>{{ t.no_services_found }}</strong><p>{{ t.no_services_hint }}</p></div>
+  </div>
+</section>
+{% endblock %}

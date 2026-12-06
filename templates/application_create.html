@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.new_request }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell"><div class="container">
+  <div class="stepper">
+    <div class="step current"><span class="step-number">1</span> {{ t.stepper_service }}</div>
+    <div class="step"><span class="step-number">2</span> {{ t.stepper_documents }}</div>
+    <div class="step"><span class="step-number">3</span> {{ t.stepper_verification }}</div>
+    <div class="step"><span class="step-number">4</span> {{ t.stepper_review }}</div>
+    <div class="step"><span class="step-number">5</span> {{ t.stepper_complete }}</div>
+  </div>
+
+  {% if service %}
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="form-panel">
+        <p class="section-kicker">{{ service|svc_cat:current_lang }} · {{ service|svc_proc:current_lang }}</p>
+        <h1>{{ service|svc_name:current_lang }}</h1>
+        <p class="muted mb-4">{{ service|svc_desc:current_lang }}</p>
+        {% if intake_errors %}
+        <div class="alert alert-danger mb-3">
+          {% for err in intake_errors %}
+            <div{% if not forloop.last %} class="mb-1"{% endif %}>✕ {{ err }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <form method="post" action="{% url 'application_create' service.slug %}">
+          {% csrf_token %}
+          {% for field in intake_fields %}
+          <div class="mb-3">
+            <label class="form-label" for="id_{{ field.name }}">{{ field.label }}</label>
+            {% if field.type == 'textarea' %}
+            <textarea id="id_{{ field.name }}" name="{{ field.name }}" rows="3" class="form-control" placeholder="{{ field.placeholder }}">{{ field.value|default:'' }}</textarea>
+            {% elif field.type == 'date' %}
+            <input id="id_{{ field.name }}" name="{{ field.name }}" type="date" class="form-control" value="{{ field.value|default:'' }}"{% if field.min %} min="{{ field.min }}"{% endif %}{% if field.max %} max="{{ field.max }}"{% endif %}>
+            {% else %}
+            <input id="id_{{ field.name }}" name="{{ field.name }}" type="text" class="form-control" value="{{ field.value|default:'' }}" placeholder="{{ field.placeholder }}">
+            {% endif %}
+          </div>
+          {% endfor %}
+          <div class="d-flex justify-content-between align-items-center mt-4">
+            <a class="text-link" href="{% url 'application_create_generic' %}">← {{ t.choose_another_service }}</a>
+            <button class="btn btn-dark" type="submit">{{ t.continue_to_upload }} ↗</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="document-box">
+        <p class="section-kicker">{{ t.required_documents }}</p>
+        {% for doc in service.required_documents.all %}
+          {% if doc.required %}
+          <div class="verify-line">
+            <span>{{ doc|req_doc_name:current_lang }}</span>
+            <small class="muted">{{ doc.accepted_file_types }}</small>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="form-panel">
+    <p class="section-kicker">{{ t.new_request }}</p>
+    <h1>{{ t.new_request_title }}</h1>
+    <p class="muted mb-4">{{ t.new_request_lead }}</p>
+    <div class="row g-3">
+      {% for item in services %}
+      <div class="col-md-6 col-lg-4">
+        <a class="catalogue-card w-100 text-start" href="{% url 'application_create' item.slug %}">
+          <span class="service-meta">{{ item|svc_cat:current_lang }} · {{ item|svc_proc:current_lang }}</span>
+          <h2>{{ item|svc_name:current_lang }}</h2>
+          <p>{{ item|svc_desc:current_lang }}</p>
+          <span class="card-link">{{ t.choose_service }} <b>↗</b></span>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div></section>
+{% endblock %}

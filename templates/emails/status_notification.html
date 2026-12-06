@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<body style="font-family: Arial, sans-serif; background:#f7f5ef; color:#202322; padding:24px;">
+  <div style="max-width:560px; margin:0 auto; background:#fffefa; border:1px solid #ddd9cf; padding:28px;">
+    <p style="color:#b8342e; font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin:0 0 8px;">E-Baladiya · Request Update</p>
+    <h1 style="font-size:20px; margin:0 0 12px;">{{ title }}</h1>
+    <p style="line-height:1.65; color:#3d403d; white-space:pre-line;">{{ body }}</p>
+    {% if application %}
+    <div style="background:#f7f5ef; border:1px solid #ddd9cf; padding:14px 16px; margin:18px 0; font-size:13px;">
+      <div><strong>Reference:</strong> {{ application.reference_number }}</div>
+      <div><strong>Service:</strong> {{ application.service.name }}</div>
+      <div><strong>Status:</strong> {{ application.get_status_display }}</div>
+      {% if generated_document and generated_document.public_reference %}
+      <div><strong>Document Ref:</strong> {{ generated_document.public_reference }}</div>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if action_url %}
+    <p style="margin:22px 0;">
+      <a href="{{ action_url }}" style="display:inline-block; background:#202322; color:#ffffff; text-decoration:none; padding:11px 18px; font-weight:700; font-size:13px;">View request &amp; documents ↗</a>
+    </p>
+    {% endif %}
+    <hr style="border:0; border-top:1px solid #ddd9cf; margin:20px 0;">
+    <p style="font-size:11px; color:#6f726e; margin:0;">For data protection, private documents are only accessible after signing in to E-Baladiya.</p>
+  </div>
+</body>
+</html>

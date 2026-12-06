@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Access denied | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell">
+  <div class="container">
+    <div class="form-panel" style="max-width:600px;margin:40px auto;">
+      <p class="section-kicker">Error 403</p>
+      <h1>Access restricted.</h1>
+      <p class="muted">You do not have the required municipal role to open this page.</p>
+      <div class="d-flex gap-2 mt-4">
+        <a class="btn btn-dark" href="{% url 'dashboard' %}">Go to my dashboard ↗</a>
+        <a class="btn btn-outline-dark" href="{% url 'home' %}">Back to homepage</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

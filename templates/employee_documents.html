@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.side_documents }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<div class="employee-layout">
+  {% include 'components/employee_sidebar.html' %}
+  <main class="employee-main">
+    <div class="page-head">
+      <div>
+        <p class="section-kicker">{{ t.admin_portal }}</p>
+        <h1>{{ t.side_documents }}</h1>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message|t_msg:current_lang }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="request-list">
+      <form method="get" class="d-flex gap-2 mb-3" style="max-width:420px;">
+        <input type="search" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="{{ t.search_label }}...">
+        <button type="submit" class="btn btn-dark btn-sm">{{ t.search_label }}</button>
+      </form>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ t.col_reference }}</th>
+              <th>{{ t.col_service }}</th>
+              <th>{{ t.col_citizen }}</th>
+              <th>{{ t.col_status }}</th>
+              <th>{{ t.col_action }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in documents %}
+            <tr>
+              <td><strong>{{ doc.public_reference|default:doc.application.reference_number }}</strong></td>
+              <td>{{ doc.application.service|svc_name:current_lang }}</td>
+              <td>{{ doc.application.applicant.get_full_name|default:doc.application.applicant.email }}</td>
+              <td>
+                {% if doc.revoked_at %}
+                  <span class="status issue">{% if current_lang == 'ar' %}ملغى{% elif current_lang == 'fr' %}Révoqué{% else %}Revoked{% endif %}</span>
+                {% else %}
+                  <span class="status complete">{% if current_lang == 'ar' %}صالح{% elif current_lang == 'fr' %}Valide{% else %}Valid{% endif %}</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-2">
+                  <a class="btn btn-outline-dark btn-sm" href="{% url 'employee_generated_document_download' doc.pk %}">PDF ↧</a>
+                  {% if doc.verification_token %}
+                  <a class="btn btn-outline-dark btn-sm" href="{% url 'public_certificate_verification' doc.verification_token %}" target="_blank">QR ↗</a>
+                  {% endif %}
+                  {% if can_revoke and not doc.revoked_at %}
+                  <form method="post" action="{% url 'employee_revoke_document' doc.pk %}" class="m-0" onsubmit="return confirm('Revoke?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">{% if current_lang == 'ar' %}إلغاء{% elif current_lang == 'fr' %}Révoquer{% else %}Revoke{% endif %}</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center py-4 muted">—</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

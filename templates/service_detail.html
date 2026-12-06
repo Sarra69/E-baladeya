@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ service|svc_name:current_lang }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell"><div class="container">
+  <a class="text-link" href="{% url 'services' %}">← {{ t.all_municipal_services }}</a>
+  <div class="row g-5 mt-3 align-items-start">
+    <div class="col-lg-7">
+      <p class="section-kicker">{{ service|svc_cat:current_lang }} · {{ service|svc_proc:current_lang }}</p>
+      <h1>{{ service|svc_name:current_lang }}</h1>
+      <p class="hero-lead">{{ service|svc_desc:current_lang }}</p>
+      <a class="btn btn-dark mt-3" href="{% url 'application_create' service.slug %}">{{ t.start_request }} <span class="arrow">↗</span></a>
+    </div>
+    <div class="col-lg-5">
+      <div class="verification-box request-details">
+        <p class="service-meta">{{ t.request_details }}</p>
+        <div class="verify-line">
+          <span>{% if current_lang == 'ar' %}المصلحة المختصّة{% elif current_lang == 'fr' %}Service compétent{% else %}Authority{% endif %}</span>
+          <strong>{{ service|svc_authority:current_lang }}</strong>
+        </div>
+        <div class="verify-line">
+          <span>{% if current_lang == 'ar' %}المعلوم البلدي{% elif current_lang == 'fr' %}Tarif{% else %}Fee{% endif %}</span>
+          <strong>{{ service|svc_fee:current_lang }}</strong>
+        </div>
+        <div class="verify-line">
+          <span>{% if current_lang == 'ar' %}طريقة المعالجة{% elif current_lang == 'fr' %}Traitement{% else %}Processing{% endif %}</span>
+          <strong>{{ service|svc_proc:current_lang }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+  <section class="requirements-section mt-5">
+    <div class="section-heading mb-3">
+      <div><h2>{{ t.required_documents }}</h2></div>
+    </div>
+    <div class="requirements-list">
+      {% for document in required_documents %}
+      <div class="requirement-row">
+        <span class="requirement-number">0{{ forloop.counter }}</span>
+        <div>
+          <h3>{{ document|req_doc_name:current_lang }}</h3>
+          <p class="mb-1">{{ document|req_doc_desc:current_lang }}</p>
+          <small>{{ document.accepted_file_types }}</small>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div></section>
+{% endblock %}

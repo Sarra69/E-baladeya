@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.admin_portal }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<div class="employee-layout">
+  {% include 'components/employee_sidebar.html' %}
+  <main class="employee-main">
+    <div class="page-head">
+      <div>
+        <p class="section-kicker">{{ t.admin_portal }}</p>
+        <h1>{{ t.requests_queue }}</h1>
+      </div>
+      <div class="d-flex gap-2 mt-3 mt-md-0">
+        <a class="btn btn-outline-dark btn-sm" href="{% url 'analytics_export_csv' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">{{ t.export_csv }} ↧</a>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message|t_msg:current_lang }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="metric-grid cols-4">
+      <div class="metric"><small>{{ t.awaiting_review }}</small><strong>{{ awaiting_review }}</strong></div>
+      <div class="metric"><small>{{ t.additional_docs }}</small><strong class="text-danger">{{ additional_docs }}</strong></div>
+      <div class="metric"><small>{{ t.processed_today }}</small><strong class="verify-ok">{{ processed_today }}</strong></div>
+      <div class="metric"><small>{{ t.total_requests }}</small><strong>{{ total_requests }}</strong></div>
+    </div>
+
+    <div class="request-list">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="filter-bar mb-0">
+          <a class="filter-pill {% if filters.status == 'all' %}active{% endif %}" href="{% url 'employee_dashboard' %}">{{ t.filter_all }}</a>
+          <a class="filter-pill {% if filters.status == 'manual_review' %}active{% endif %}" href="{% url 'employee_dashboard' %}?status=manual_review">{{ t.filter_manual }}</a>
+          <a class="filter-pill {% if filters.status == 'additional_documents_required' %}active{% endif %}" href="{% url 'employee_dashboard' %}?status=additional_documents_required">{{ t.filter_additional }}</a>
+          <a class="filter-pill {% if filters.status == 'completed' %}active{% endif %}" href="{% url 'employee_dashboard' %}?status=completed">{{ t.filter_completed }}</a>
+          <a class="filter-pill {% if filters.status == 'rejected' %}active{% endif %}" href="{% url 'employee_dashboard' %}?status=rejected">{{ t.filter_rejected }}</a>
+        </div>
+        <form method="get" class="d-flex gap-2 align-items-center">
+          <input type="hidden" name="status" value="{{ filters.status }}">
+          <input type="search" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="{{ t.search_placeholder }}">
+          <select name="service" class="form-control form-control-sm" style="max-width:200px;">
+            <option value="">{{ t.all_services }}</option>
+            {% for svc in services %}
+              <option value="{{ svc.slug }}" {% if filters.service == svc.slug %}selected{% endif %}>{{ svc|svc_name:current_lang }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-dark btn-sm">{{ t.filter_btn }}</button>
+        </form>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ t.col_reference }}</th>
+              <th>{{ t.col_citizen }}</th>
+              <th>{{ t.col_service }}</th>
+              <th>{{ t.col_status }}</th>
+              <th>{{ t.col_updated }}</th>
+              <th>{{ t.col_action }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for app in applications %}
+            <tr>
+              <td><strong><a href="{% url 'employee_application_detail_id' app.pk %}">{{ app.reference_number }}</a></strong></td>
+              <td>{{ app.applicant.get_full_name|default:app.applicant.email }}</td>
+              <td>{{ app.service|svc_name:current_lang }}</td>
+              <td>
+                <span class="status {% if app.status == 'completed' or app.status == 'approved' %}complete{% elif app.status == 'rejected' or app.status == 'correction_required' or app.status == 'additional_documents_required' %}issue{% else %}pending{% endif %}">
+                  {{ app|app_status:current_lang }}
+                </span>
+              </td>
+              <td class="muted">{{ app.updated_at|date:"d/m/Y, H:i" }}</td>
+              <td>
+                <a class="btn btn-outline-dark btn-sm" href="{% url 'employee_application_detail_id' app.pk %}">{{ t.inspect_btn }} ↗</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" class="text-center py-5 muted">{{ t.no_services_found }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if page_obj.has_other_pages %}
+      <nav class="pager">
+        {% if page_obj.has_previous %}
+          <a class="btn btn-outline-dark btn-sm" href="?page={{ page_obj.previous_page_number }}&status={{ filters.status }}&service={{ filters.service }}&q={{ filters.q|urlencode }}">←</a>
+        {% endif %}
+        <span class="muted small">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="btn btn-outline-dark btn-sm" href="?page={{ page_obj.next_page_number }}&status={{ filters.status }}&service={{ filters.service }}&q={{ filters.q|urlencode }}">→</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

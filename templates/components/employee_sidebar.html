@@ -1,0 +1,16 @@
+<aside class="employee-sidebar">
+  <p class="footer-label mt-0">
+    {% if is_admin_user %}
+      {% if current_lang == 'ar' %}بوابة المدير{% elif current_lang == 'fr' %}Portail Admin{% else %}Admin Portal{% endif %}
+    {% else %}
+      {% if current_lang == 'ar' %}بوابة العون البلدي{% elif current_lang == 'fr' %}Portail Agent{% else %}Agent Portal{% endif %}
+    {% endif %}
+  </p>
+  <a class="side-link {% if active_nav == 'overview' or active_nav == 'requests' %}active{% endif %}" href="{% url 'employee_dashboard' %}">{{ t.side_overview|default:'Requests' }}</a>
+  <a class="side-link {% if active_nav == 'citizens' %}active{% endif %}" href="{% url 'employee_citizens_directory' %}">{{ t.side_citizens|default:'Citizens' }}</a>
+  <a class="side-link {% if active_nav == 'documents' %}active{% endif %}" href="{% url 'employee_documents_registry' %}">{{ t.side_documents|default:'Documents' }}</a>
+  {% if is_admin_user %}
+  <a class="side-link {% if active_nav == 'analytics' %}active{% endif %}" href="{% url 'analytics' %}">{{ t.side_analytics|default:'Analytics' }}</a>
+  <a class="side-link {% if active_nav == 'settings' %}active{% endif %}" href="{% url 'admin_settings' %}">{{ t.side_settings|default:'Settings' }}</a>
+  {% endif %}
+</aside>

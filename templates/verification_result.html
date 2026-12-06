@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.stepper_verification }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell"><div class="container">
+  <div class="stepper">
+    <div class="step done"><span class="step-number">✓</span> {{ t.stepper_service }}</div>
+    <div class="step done"><span class="step-number">✓</span> {{ t.stepper_documents }}</div>
+    <div class="step current"><span class="step-number">3</span> {{ t.stepper_verification }}</div>
+    <div class="step"><span class="step-number">4</span> {{ t.stepper_review }}</div>
+    <div class="step"><span class="step-number">5</span> {{ t.stepper_complete }}</div>
+  </div>
+  {% if service %}
+  <div class="page-head">
+    <div>
+      <p class="section-kicker">{{ service|svc_cat:current_lang }}</p>
+      <h1>{{ t.verification_for }} {{ service|svc_name:current_lang }}</h1>
+      <p class="muted mb-0">{{ application.reference_number }}</p>
+    </div>
+    <span class="status {% if application.status == 'completed' %}complete{% elif application.status == 'correction_required' or application.status == 'rejected' %}issue{% else %}pending{% endif %}">
+      ● {{ application|app_status:current_lang }}
+    </span>
+  </div>
+
+  {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message|t_msg:current_lang }}</div>{% endfor %}{% endif %}
+  {% if registry_message and not subject_choices %}<div class="alert alert-info">{{ registry_message|t_msg:current_lang }}</div>{% endif %}
+  {% if choice_error %}<div class="alert alert-danger">{{ choice_error|t_msg:current_lang }}</div>{% endif %}
+
+  {% if subject_choices %}
+  <div class="verification-box mb-3">
+    <h2 class="fs-4 mb-2">{% if current_lang == 'ar' %}اختر المعني بالأمر{% elif current_lang == 'fr' %}Choisissez la personne concernée{% else %}Select the person or record{% endif %}</h2>
+    <form method="post" action="{{ verification_action }}">{% csrf_token %}
+      <input type="hidden" name="application_id" value="{{ application.pk }}">
+      {% for choice in subject_choices %}
+      <label class="verify-line" style="cursor:pointer;">
+        <span><input type="radio" name="{% if choice_type == 'record' %}record_id{% else %}subject_id{% endif %}" value="{{ choice.id }}" required class="me-2">{{ choice|choice_label:current_lang }}</span>
+      </label>
+      {% endfor %}
+      <button class="btn btn-dark w-100 mt-3" type="submit">{{ t.continue_action }} ↗</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if generated_documents %}
+  <div class="verification-box mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        {% for document in generated_documents %}
+          {% if document.revoked_at %}
+            <strong class="text-danger fs-5">{% if current_lang == 'ar' %}الوثيقة ملغاة{% elif current_lang == 'fr' %}Document révoqué{% else %}Revoked{% endif %}</strong>
+          {% elif not document.file_available or document.delivery_status != 'available' %}
+            <strong class="text-danger fs-5">{% if current_lang == 'ar' %}الوثيقة غير متوفرة{% elif current_lang == 'fr' %}Indisponible{% else %}Unavailable{% endif %}</strong>
+          {% else %}
+            <strong class="verify-ok fs-5">✓ {% if current_lang == 'ar' %}تم التثبّت بنجاح — وثيقتك جاهزة{% elif current_lang == 'fr' %}Vérification réussie — votre document est prêt{% else %}Verification succeeded — your document is ready{% endif %}</strong>
+          {% endif %}
+          <div class="muted small mt-1">
+            {{ service|svc_name:current_lang }}{% if document.public_reference %} · {{ document.public_reference }}{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      {% if certificate_ready %}
+      <a class="btn btn-dark" href="{% url 'application_review_service' service.slug %}?application_id={{ application.pk }}">{{ t.continue_to_review }} ↗</a>
+      {% else %}
+      <a class="btn btn-dark" href="{% url 'citizen_application_detail' application.pk %}">{{ t.download_document }} ↗</a>
+      {% endif %}
+    </div>
+  </div>
+  {% elif application.status == 'correction_required' %}
+  <div class="row g-3 mb-3">
+    <div class="col-lg-7">
+      <div class="verification-box h-100">
+        {% if failure_reason == 'not_in_registry' %}
+          <div class="alert alert-danger mb-3">
+            <strong>{% if current_lang == 'ar' %}غير مسجّل في قاعدة البيانات التونسية{% elif current_lang == 'fr' %}Non enregistré en Tunisie{% else %}Not registered in Tunisia{% endif %}</strong><br>
+            {% if current_lang == 'ar' %}رقم بطاقة التعريف الوطنية غير موجود في السجل المدني التونسي (غير مرسّم أو غير مقيم بتونس).{% elif current_lang == 'fr' %}Ce numéro CIN n'est pas inscrit dans le registre civil tunisien (non résident en Tunisie).{% else %}This CIN is not registered in the Tunisian civil registry database (not a resident in Tunisia).{% endif %}
+          </div>
+        {% elif is_certificate_service %}
+          <div class="alert alert-danger mb-3">
+            <strong>{% if current_lang == 'ar' %}يرجى رفع بطاقة التعريف الوطنية التونسية الحقيقية{% elif current_lang == 'fr' %}Veuillez déposer votre vraie CIN tunisienne{% else %}Please upload your real Tunisian ID card (CIN){% endif %}</strong><br>
+            {% if current_lang == 'ar' %}الصورة المودعة لا تطابق قالب بطاقة التعريف الوطنية التونسية. أعد الرفع أدناه.{% elif current_lang == 'fr' %}Le fichier ne correspond pas au modèle officiel de la CIN tunisienne. Réessayez ci-dessous.{% else %}The uploaded file does not match the official Tunisian CIN template. Try again below.{% endif %}
+          </div>
+        {% else %}
+          <div class="alert alert-danger mb-3">
+            {% if current_lang == 'ar' %}تعذّر التثبّت من بعض الوثائق. يرجى تعويضها والمحاولة مجدّداً.{% elif current_lang == 'fr' %}Certaines pièces n'ont pas été validées. Remplacez-les et réessayez.{% else %}Some documents failed verification. Please replace them and try again.{% endif %}
+          </div>
+        {% endif %}
+
+        {% if is_certificate_service and cin_upload_form %}
+          <form method="post" action="{{ cin_upload_action }}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-2">
+              <label class="form-label fw-semibold" for="id_front_file">{% if current_lang == 'ar' %}الوجه الأمامي لبطاقة التعريف{% elif current_lang == 'fr' %}CIN — Recto{% else %}CIN front side{% endif %}</label>
+              {{ cin_upload_form.front_file }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold" for="id_back_file">{% if current_lang == 'ar' %}الوجه الخلفي لبطاقة التعريف{% elif current_lang == 'fr' %}CIN — Verso{% else %}CIN back side{% endif %}</label>
+              {{ cin_upload_form.back_file }}
+            </div>
+            <button type="submit" class="btn btn-dark w-100">{% if current_lang == 'ar' %}إعادة الرفع والتثبّت ↗{% elif current_lang == 'fr' %}Réessayer la vérification ↗{% else %}Re-upload &amp; verify again ↗{% endif %}</button>
+          </form>
+        {% else %}
+          <a class="btn btn-dark" href="{% url 'document_upload_service' service.slug %}?application_id={{ application.pk }}">{{ t.replace_docs_btn }} ↗</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="verification-box h-100 d-flex flex-column justify-content-between">
+        <div>
+          <p class="section-kicker">{% if current_lang == 'ar' %}عون البلدية · أقصاه 24 ساعة{% elif current_lang == 'fr' %}Agent municipal · 24h max{% else %}Municipal agent · max 24h{% endif %}</p>
+          <p class="muted small mb-0">{% if current_lang == 'ar' %}يمكنك إحالة ملفك إلى عون البلدية للتثبّت اليدوي خلال أجل أقصاه <strong>24 ساعة</strong>.{% elif current_lang == 'fr' %}Vous pouvez confier la vérification de votre dossier à un agent municipal (délai max : <strong>24h</strong>).{% else %}Need help? Send your dossier to a municipal agent for manual verification (max <strong>24 hours</strong>).{% endif %}</p>
+        </div>
+        <form method="post" action="{% url 'citizen_request_agent_review' application.pk %}" class="mt-3">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-dark w-100">{% if current_lang == 'ar' %}إرسال إلى عون البلدية (24 ساعة) ↗{% elif current_lang == 'fr' %}Envoyer à l'agent (24h max) ↗{% else %}Send to municipal agent (max 24h) ↗{% endif %}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% elif application.status == 'rejected' %}
+  <div class="verification-box mb-3" style="border-color: #c94c4c; background: #fff6f6;">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+      <div>
+        <p class="section-kicker text-danger mb-1">
+          {% if current_lang == 'ar' %}قرار العون البلدي{% elif current_lang == 'fr' %}Décision de l'agent municipal{% else %}Municipal agent decision{% endif %}
+        </p>
+        <h2 class="fs-5 text-danger mb-2">
+          ✕ {% if current_lang == 'ar' %}تم رفض هذا المطلب من قبل البلدية{% elif current_lang == 'fr' %}Cette demande a été rejetée par la municipalité{% else %}This application was rejected by the municipality{% endif %}
+        </h2>
+        {% if application.rejection_reason %}
+        <div class="alert alert-danger mb-2">
+          <strong>{% if current_lang == 'ar' %}سبب الرفض:{% elif current_lang == 'fr' %}Motif de rejet :{% else %}Rejection reason:{% endif %}</strong>
+          <div class="mt-1" style="white-space:pre-line;">{{ application.rejection_reason }}</div>
+        </div>
+        {% endif %}
+        {% if application.decision_at %}
+        <p class="small muted mb-0">{{ application.decision_at|date:"d/m/Y, H:i" }}</p>
+        {% endif %}
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-dark btn-sm" href="{% url 'citizen_application_detail' application.pk %}">{{ t.track_details }} ↗</a>
+        <a class="btn btn-dark btn-sm" href="{% url 'application_create' service.slug %}">{{ t.new_request_title }} ↗</a>
+      </div>
+    </div>
+  </div>
+  {% elif application.status == 'additional_documents_required' %}
+  <div class="verification-box mb-3" style="border-color: #c88a2e; background: #fffbf2;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <p class="section-kicker mb-1">{% if current_lang == 'ar' %}طلب وثيقة تكميلية من العون البلدي{% elif current_lang == 'fr' %}Complément demandé par l'agent municipal{% else %}Additional document requested by municipal agent{% endif %}</p>
+        <p class="mb-0">{% if current_lang == 'ar' %}طلب عون البلدية وثيقة تكميلية لاستكمال دراسة ملفك. افتح تفاصيل المطلب للاطلاع على ملاحظة العون وإيداع الوثيقة المطلوبة.{% elif current_lang == 'fr' %}L'agent municipal a demandé une pièce complémentaire. Ouvrez le détail du dossier pour lire sa note et déposer le document.{% else %}The municipal agent requested additional documentation. Open your request details to read the agent's note and upload it.{% endif %}</p>
+      </div>
+      <a class="btn btn-dark btn-sm" href="{% url 'citizen_application_detail' application.pk %}">{{ t.track_details }} ↗</a>
+    </div>
+  </div>
+  {% elif application.status == 'manual_review' %}
+  <div class="verification-box mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <p class="mb-0">{% if current_lang == 'ar' %}ملفك قيد المراجعة لدى عون البلدية (الأجل الأقصى: 24 ساعة).{% elif current_lang == 'fr' %}Votre dossier est en cours d'examen par un agent municipal (délai max : 24h).{% else %}Your uploaded images were retained for staff review (max 24 hours). You do not need to upload them again unless the municipality requests it.{% endif %}</p>
+    <a class="btn btn-outline-dark" href="{% url 'citizen_application_detail' application.pk %}">{{ t.track_details }} ↗</a>
+  </div>
+  {% elif not verifications and not subject_choices %}
+  <div class="verification-box mb-3">
+    <form method="post" action="{{ verification_action }}">{% csrf_token %}<input type="hidden" name="application_id" value="{{ application.pk }}"><button class="btn btn-dark w-100" type="submit">{{ t.start_verification }} ↗</button></form>
+  </div>
+  {% endif %}
+
+  {% if not subject_choices and verifications %}
+  <div class="verification-box mt-2">
+    {% for verification in verifications %}
+    <div class="verify-line">
+      <span>{{ verification.uploaded_document.required_document|req_doc_name:current_lang }}</span>
+      <strong class="{% if verification.status == 'valid' %}verify-ok{% elif verification.status == 'invalid' or verification.status == 'incomplete' %}text-danger{% else %}muted{% endif %}">
+        {% if verification.status == 'valid' %}✓ {% elif verification.status == 'invalid' or verification.status == 'incomplete' %}✕ {% endif %}{{ verification|doc_status:current_lang }}
+      </strong>
+    </div>
+    {% if verification.status == 'invalid' or verification.status == 'incomplete' %}
+      {% for check in verification.checks.all %}
+        {% if check.passed == False and check.check_type != 'reference_identifier' and 'Step 2 skipped' not in check.message %}
+        <p class="small text-danger mb-2">✕ {{ check.message|t_msg:current_lang }}</p>
+        {% endif %}
+      {% endfor %}
+    {% elif verification.provider == 'template-verification-not-configured' %}
+      {% with first_check=verification.checks.first %}
+        {% if first_check %}<p class="small muted mb-2">{{ first_check.message|t_msg:current_lang }}</p>{% endif %}
+      {% endwith %}
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% else %}<div class="form-panel"><p class="section-kicker">{{ t.stepper_verification }}</p><h1>{{ t.new_request_title }}</h1><a class="btn btn-dark" href="{% url 'application_create_generic' %}">{{ t.choose_service }} ↗</a></div>{% endif %}
+</div></section>
+{% endblock %}

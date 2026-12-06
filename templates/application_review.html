@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.stepper_review }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell">
+  <div class="container">
+    <div class="stepper">
+      <div class="step done"><span class="step-number">✓</span> {{ t.stepper_service }}</div>
+      <div class="step done"><span class="step-number">✓</span> {{ t.stepper_documents }}</div>
+      <div class="step done"><span class="step-number">✓</span> {{ t.stepper_verification }}</div>
+      <div class="step current"><span class="step-number">4</span> {{ t.stepper_review }}</div>
+      <div class="step"><span class="step-number">5</span> {{ t.stepper_complete }}</div>
+    </div>
+    {% if application and checks_passed %}
+    <div class="page-head">
+      <div>
+        <p class="section-kicker">{{ service|svc_cat:current_lang }} · {{ application.reference_number }}</p>
+        <h1>{% if current_lang == 'en' %}Review your {{ service.name }} request.{% else %}{{ t.review_heading }} — {{ service|svc_name:current_lang }}{% endif %}</h1>
+      </div>
+      <span class="status complete">● {{ application|app_status:current_lang }}</span>
+    </div>
+
+    <div class="verification-box">
+      <p class="section-kicker">{{ t.verified_subject }}</p>
+      <div class="verify-line"><span>{% if current_lang == 'ar' %}الاسم واللقب{% elif current_lang == 'fr' %}Nom et prénom{% else %}Name{% endif %}</span><strong>{{ citizen|citizen_name:current_lang }}</strong></div>
+      {% if service.slug == 'birth-certificate-extract' and birth_record %}
+      <div class="verify-line"><span>{% if current_lang == 'ar' %}تاريخ الولادة{% elif current_lang == 'fr' %}Date de naissance{% else %}Date of birth{% endif %}</span><strong>{{ birth_record.event_date|date:"d/m/Y" }}</strong></div>
+      <div class="verify-line"><span>{% if current_lang == 'ar' %}مكان الولادة{% elif current_lang == 'fr' %}Lieu de naissance{% else %}Place of birth{% endif %}</span><strong>{{ citizen|citizen_pob:current_lang }}</strong></div>
+      {% if citizen.gender %}<div class="verify-line"><span>{% if current_lang == 'ar' %}الجنس{% elif current_lang == 'fr' %}Sexe{% else %}Gender{% endif %}</span><strong>{{ citizen|citizen_gender:current_lang }}</strong></div>{% endif %}
+      {% endif %}
+      <div class="verify-line"><span>{% if current_lang == 'ar' %}رقم الرسم{% elif current_lang == 'fr' %}Référence acte{% else %}Registry record{% endif %}</span><strong>{{ civil_status_record.reference_number }}</strong></div>
+    </div>
+
+    <div class="d-flex justify-content-between mt-4">
+      <a class="btn btn-outline-dark" href="{% url 'verification_result_service' service.slug %}?application_id={{ application.pk }}">← {{ t.back_to_verification }}</a>
+      <form method="post" action="{% url 'application_complete_service' service.slug %}">
+        {% csrf_token %}
+        <input type="hidden" name="application_id" value="{{ application.pk }}">
+        <button class="btn btn-dark" type="submit">{% if current_lang == 'en' %}Confirm and continue ↗{% else %}{{ t.confirm_and_continue }} ↗{% endif %}</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="form-panel"><p class="section-kicker">{{ t.stepper_review }}</p><h1>{{ t.new_request_title }}</h1><a class="btn btn-dark" href="{% url 'application_create_generic' %}">{{ t.choose_service }} ↗</a></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

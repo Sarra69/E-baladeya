@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.stepper_complete }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell">
+  <div class="container">
+    <div class="stepper">
+      <div class="step done"><span class="step-number">✓</span> {{ t.stepper_service }}</div>
+      <div class="step done"><span class="step-number">✓</span> {{ t.stepper_documents }}</div>
+      <div class="step done"><span class="step-number">✓</span> {{ t.stepper_verification }}</div>
+      <div class="step done"><span class="step-number">✓</span> {{ t.stepper_review }}</div>
+      <div class="step current"><span class="step-number">5</span> {{ t.stepper_complete }}</div>
+    </div>
+    {% if application and checks_passed %}
+    <div class="page-head">
+      <div>
+        <p class="section-kicker">{{ application.reference_number }}</p>
+        <h1>{% if current_lang == 'en' %}Your {{ service.name }} is ready.{% else %}{{ t.complete_heading }}{% endif %}</h1>
+      </div>
+      <span class="status complete">● {{ application|app_status:current_lang }}</span>
+    </div>
+
+    <div class="form-panel">
+      <p class="section-kicker">{{ service|svc_name:current_lang }}</p>
+      <div class="verify-line">
+        <span>{% if current_lang == 'ar' %}المعني بالأمر{% elif current_lang == 'fr' %}Titulaire{% else %}Citizen{% endif %}</span>
+        <strong>{% if citizen %}{{ citizen|citizen_name:current_lang }}{% else %}{{ application.applicant.get_full_name|default:application.applicant.email }}{% endif %}</strong>
+      </div>
+      {% if service.slug == 'birth-certificate-extract' and birth_record %}
+      <div class="verify-line"><span>{% if current_lang == 'ar' %}تاريخ الولادة{% elif current_lang == 'fr' %}Date de naissance{% else %}Birth date{% endif %}</span><strong>{{ birth_record.event_date|date:"d/m/Y" }}</strong></div>
+      <div class="verify-line"><span>{% if current_lang == 'ar' %}مكان الولادة{% elif current_lang == 'fr' %}Lieu de naissance{% else %}Place of birth{% endif %}</span><strong>{{ citizen|citizen_pob:current_lang }}</strong></div>
+      {% endif %}
+      {% if document.public_reference %}<div class="verify-line"><span>{% if current_lang == 'ar' %}المرجع الإلكتروني{% elif current_lang == 'fr' %}Référence du document{% else %}Certificate reference{% endif %}</span><strong>{{ document.public_reference }}</strong></div>{% endif %}
+      <div class="verify-line"><span>{% if current_lang == 'ar' %}تاريخ الإصدار{% elif current_lang == 'fr' %}Date de délivrance{% else %}Issued{% endif %}</span><strong>{{ document.generated_at|date:"d/m/Y H:i" }}</strong></div>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <a class="btn btn-dark" href="{% url 'generated_certificate_download' document.pk %}">{% if is_certificate_service %}{{ t.download_certificate }}{% else %}{{ t.download_document }}{% endif %} ↧</a>
+        {% if service.slug == 'marriage-certificate-extract' %}
+        <a class="btn btn-outline-dark" href="{% url 'marriage_certificate_pdf_download' document.pk %}">PDF (تونس) ↧</a>
+        {% endif %}
+        {% if document.verification_token %}
+        <a class="btn btn-outline-dark" href="{% url 'public_certificate_verification' document.verification_token %}">{{ t.verify_qr }} ↗</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="d-flex justify-content-between mt-4">
+      {% if is_certificate_service %}
+      <a class="text-link" href="{% url 'application_review_service' service.slug %}?application_id={{ application.pk }}">← {{ t.stepper_review }}</a>
+      {% else %}
+      <a class="text-link" href="{% url 'citizen_application_detail' application.pk %}">← {{ t.track_details }}</a>
+      {% endif %}
+      <a class="btn btn-outline-dark" href="{% url 'dashboard' %}">{{ t.go_dashboard }} ↗</a>
+    </div>
+    {% else %}
+    <div class="form-panel text-center"><p class="section-kicker">{{ t.stepper_complete }}</p><h1>{{ t.new_request_title }}</h1><a class="btn btn-dark mt-3" href="{% url 'dashboard' %}">{{ t.go_dashboard }} ↗</a></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

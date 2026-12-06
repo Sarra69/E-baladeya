@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.notifications_title }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell">
+  <div class="container">
+    <a class="text-link" href="{% url 'dashboard' %}">← {{ t.back_dashboard }}</a>
+    <div class="page-head mt-3">
+      <div>
+        <p class="section-kicker">{{ t.citizen_space }}</p>
+        <h1>{{ t.notifications_title }}</h1>
+      </div>
+      {% if unread_notifications_count %}
+      <form method="post" action="{% url 'mark_all_notifications_read' %}" class="m-0">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-dark btn-sm">{{ t.mark_all_read }}</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message|t_msg:current_lang }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="filter-bar">
+      <a class="filter-pill {% if filter_mode != 'unread' %}active{% endif %}" href="{% url 'citizen_notifications' %}">{{ t.filter_all }}</a>
+      <a class="filter-pill {% if filter_mode == 'unread' %}active{% endif %}" href="{% url 'citizen_notifications' %}?filter=unread">
+        {% if current_lang == 'ar' %}غير مقروءة{% elif current_lang == 'fr' %}Non lues{% else %}Unread{% endif %} ({{ unread_notifications_count }})
+      </a>
+    </div>
+
+    {% for notif in notifications %}
+    <div class="notif-item {% if not notif.is_read %}unread{% endif %}">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <strong>{{ notif.title|t_msg:current_lang }}</strong>
+          {% if not notif.is_read %}<span class="status issue">{% if current_lang == 'ar' %}جديد{% elif current_lang == 'fr' %}Nouveau{% else %}New{% endif %}</span>{% endif %}
+        </div>
+        <p class="muted small mb-2" style="white-space:pre-line;">{{ notif.body|t_msg:current_lang }}</p>
+        <div class="d-flex align-items-center gap-3 small muted">
+          <span>{{ notif.created_at|date:"d/m/Y, H:i" }}</span>
+          {% if notif.application %}
+            <a class="text-link" href="{% url 'citizen_application_detail' notif.application_id %}">{{ notif.application.reference_number }} ↗</a>
+          {% endif %}
+        </div>
+      </div>
+      {% if not notif.is_read %}
+      <form method="post" action="{% url 'mark_notification_read' notif.pk %}" class="m-0">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-outline-dark btn-sm text-nowrap">{{ t.mark_read }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="form-panel">
+      <p class="muted mb-0">{{ t.no_notifications }}</p>
+    </div>
+    {% endfor %}
+
+    {% if page_obj.has_other_pages %}
+    <nav class="pager">
+      {% if page_obj.has_previous %}<a class="btn btn-outline-dark btn-sm" href="?page={{ page_obj.previous_page_number }}&filter={{ filter_mode }}">←</a>{% endif %}
+      <span class="muted small">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="btn btn-outline-dark btn-sm" href="?page={{ page_obj.next_page_number }}&filter={{ filter_mode }}">→</a>{% endif %}
+    </nav>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

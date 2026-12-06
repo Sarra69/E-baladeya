@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.profile_title }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell">
+  <div class="container">
+    <a class="text-link" href="{% url 'dashboard' %}">← {{ t.back_dashboard }}</a>
+    <div class="page-head mt-3">
+      <div>
+        <p class="section-kicker">{{ t.citizen_space }}</p>
+        <h1>{{ t.profile_title }}</h1>
+      </div>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message|t_msg:current_lang }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="form-panel">
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label">{{ t.email_address }}</label>
+              <input type="text" class="form-control" value="{{ request.user.email }}" disabled>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.first_name.id_for_label }}">{{ t.first_name }}</label>
+                {{ form.first_name }}
+                {{ form.first_name.errors }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.last_name.id_for_label }}">{{ t.last_name }}</label>
+                {{ form.last_name }}
+                {{ form.last_name.errors }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.phone.id_for_label }}">{{ t.phone_optional }}</label>
+                {{ form.phone }}
+                {{ form.phone.errors }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="{{ form.cin.id_for_label }}">{{ t.cin_optional }}</label>
+                {{ form.cin }}
+                {{ form.cin.errors }}
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="{{ form.municipality.id_for_label }}">{{ t.municipality_label }}</label>
+                {{ form.municipality }}
+                {{ form.municipality.errors }}
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="{{ form.address.id_for_label }}">{{ t.address_label }}</label>
+                {{ form.address }}
+                {{ form.address.errors }}
+              </div>
+            </div>
+            <button type="submit" class="btn btn-dark mt-4">{{ t.save_changes }}</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="document-box">
+          <p class="section-kicker">{% if current_lang == 'ar' %}الحساب{% elif current_lang == 'fr' %}Compte{% else %}Account{% endif %}</p>
+          <div class="verify-line"><span>{% if current_lang == 'ar' %}الصفة{% elif current_lang == 'fr' %}Rôle{% else %}Role{% endif %}</span><strong>{% if current_lang == 'ar' %}{% if profile.role == 'admin' %}مدير النظام{% elif profile.role == 'employee' %}عون بلدي{% else %}مواطن{% endif %}{% elif current_lang == 'fr' %}{% if profile.role == 'admin' %}Administrateur{% elif profile.role == 'employee' %}Agent municipal{% else %}Citoyen{% endif %}{% else %}{{ profile.get_role_display }}{% endif %}</strong></div>
+          <div class="verify-line"><span>{% if current_lang == 'ar' %}تاريخ الانضمام{% elif current_lang == 'fr' %}Inscrit le{% else %}Member since{% endif %}</span><strong>{{ request.user.date_joined|date:"d/m/Y" }}</strong></div>
+          <div class="verify-line"><span>{{ t.col_status }}</span><strong class="verify-ok">{% if current_lang == 'ar' %}نشط{% elif current_lang == 'fr' %}Actif{% else %}Active{% endif %}</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

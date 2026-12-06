@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.my_requests }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell">
+  <div class="container">
+    <a class="text-link" href="{% url 'dashboard' %}">← {{ t.back_dashboard }}</a>
+    <div class="page-head mt-3">
+      <div>
+        <p class="section-kicker">{{ t.citizen_space }}</p>
+        <h1>{{ t.my_requests }}</h1>
+      </div>
+      <a class="btn btn-dark" href="{% url 'application_create_generic' %}">{{ t.new_request }}</a>
+    </div>
+
+    <div class="request-list">
+      <form method="get" class="d-flex flex-wrap gap-2 mb-4">
+        <input type="search" name="q" value="{{ search_query }}" class="form-control form-control-sm" style="max-width:260px;" placeholder="{{ t.search_placeholder }}">
+        <select name="status" class="form-control form-control-sm" style="max-width:200px;">
+          <option value="">{{ t.filter_all }}</option>
+          {% for code, label in status_choices %}
+          <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ code|status_code_label:current_lang }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-dark btn-sm">{{ t.filter_btn }}</button>
+        <a href="{% url 'citizen_requests_list' %}" class="btn btn-outline-dark btn-sm">{{ t.reset_btn }}</a>
+      </form>
+
+      {% for application in applications %}
+      <div class="request-row">
+        <div>
+          <div class="request-title">{{ application.service|svc_name:current_lang }}</div>
+          <div class="request-ref">{{ application.reference_number }} · {{ application.service|svc_cat:current_lang }}</div>
+        </div>
+        <span class="status {% if application.status == 'completed' %}complete{% elif application.status == 'correction_required' or application.status == 'additional_documents_required' or application.status == 'rejected' %}issue{% else %}pending{% endif %}">
+          {{ application|app_status:current_lang }}
+        </span>
+        <span class="muted">{{ application.updated_at|date:"d/m/Y, H:i" }}</span>
+        <a class="btn btn-outline-dark btn-sm" href="{% url 'citizen_application_detail' application.pk %}">{{ t.track_details }} ↗</a>
+      </div>
+      {% empty %}
+      <p class="muted mb-0">{{ t.no_requests_yet }}</p>
+      {% endfor %}
+
+      {% if page_obj.has_other_pages %}
+      <nav class="pager">
+        {% if page_obj.has_previous %}
+          <a class="btn btn-outline-dark btn-sm" href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}&q={{ search_query|urlencode }}">←</a>
+        {% endif %}
+        <span class="muted small">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="btn btn-outline-dark btn-sm" href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}&q={{ search_query|urlencode }}">→</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

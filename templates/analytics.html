@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.side_analytics }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<div class="employee-layout">
+  {% include 'components/employee_sidebar.html' %}
+  <main class="employee-main">
+    <div class="page-head">
+      <div>
+        <p class="section-kicker">{{ t.analytics_kicker }}</p>
+        <h1>{{ t.analytics_title }}</h1>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+        <div class="filter-bar mb-0">
+          {% for key, item in range_options.items %}
+          <a class="filter-pill {% if range_key == key %}active{% endif %}" href="{% url 'analytics' %}?range={{ key }}">{{ key|range_label_loc:current_lang }}</a>
+          {% endfor %}
+        </div>
+        <a class="btn btn-dark btn-sm" href="{% url 'analytics_export_csv' %}{% if range_key != 'all' %}?range={{ range_key }}{% endif %}">{{ t.export_csv }} ↧</a>
+      </div>
+    </div>
+
+    <div class="metric-grid cols-4">
+      <div class="metric"><small>{{ t.total_requests }}</small><strong>{{ total_requests }}</strong></div>
+      <div class="metric"><small>{{ t.verification_success }}</small><strong class="verify-ok">{{ verification_success_rate }}%</strong></div>
+      <div class="metric"><small>{{ t.avg_processing }}</small><strong>{{ avg_processing_hours }}{% if current_lang == 'ar' %} س{% else %}h{% endif %}</strong></div>
+      <div class="metric"><small>{{ t.corr_rej_rate }}</small><strong class="text-danger">{{ correction_rate }}% / {{ rejection_rate }}%</strong></div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-lg-8">
+        <div class="chart-box">
+          <h3 class="mb-3">{{ t.requests_over_time }}</h3>
+          <canvas id="requestChart" height="110"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="chart-box">
+          <h3 class="mb-3">{{ t.auto_vs_manual }}</h3>
+          <canvas id="processingChart" height="190"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="chart-box">
+          <h3 class="mb-3">{{ t.top_services }}</h3>
+          {% for row in top_services %}
+          <div class="verify-line">
+            <span>{{ row.service__slug|svc_slug_name:current_lang|default:row.service__name }}</span>
+            <strong>{{ row.total }}</strong>
+          </div>
+          {% empty %}
+          <p class="muted mb-0">—</p>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="chart-box">
+          <h3 class="mb-3">{{ t.status_breakdown }}</h3>
+          {% for item in status_breakdown %}
+          <div class="verify-line">
+            <span>{{ item.code|status_code_label:current_lang }}</span>
+            <strong>{{ item.count }} ({{ item.percent }}%)</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{{ daily_labels|json_script:"daily-labels-data" }}
+{{ daily_values|json_script:"daily-values-data" }}
+{{ processing_split|json_script:"processing-split-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (typeof Chart === "undefined") return;
+  var labels = JSON.parse(document.getElementById("daily-labels-data").textContent);
+  var values = JSON.parse(document.getElementById("daily-values-data").textContent);
+  var split = JSON.parse(document.getElementById("processing-split-data").textContent);
+  var reqLabel = "{% if current_lang == 'ar' %}المطالب{% elif current_lang == 'fr' %}Demandes{% else %}Requests{% endif %}";
+  var autoLabel = "{% if current_lang == 'ar' %}استخراج فوري{% elif current_lang == 'fr' %}Automatique{% else %}Automatic{% endif %}";
+  var agentLabel = "{% if current_lang == 'ar' %}مراجعة عون{% elif current_lang == 'fr' %}Agent municipal{% else %}Agent review{% endif %}";
+
+  new Chart(document.getElementById("requestChart"), {
+    type: "line",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: reqLabel,
+        data: values,
+        borderColor: "#b8342e",
+        backgroundColor: "rgba(184,52,46,0.09)",
+        fill: true,
+        tension: 0.35
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#eeeae0" } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById("processingChart"), {
+    type: "doughnut",
+    data: {
+      labels: [autoLabel, agentLabel],
+      datasets: [{
+        data: [split.automatic || 0, split.manual || 0],
+        backgroundColor: ["#3c765f", "#b8342e"]
+      }]
+    },
+    options: {
+      plugins: { legend: { position: "bottom" } }
+    }
+  });
+});
+</script>
+{% endblock %}

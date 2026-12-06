@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.nav_login }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <div class="auth-card">
+    <p class="section-kicker">{{ t.welcome_back }}</p>
+    <h1>{{ t.login_heading }}</h1>
+    <p class="muted mb-4">{{ t.login_lead }}</p>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}" role="status">{{ message|t_msg:current_lang }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      {% if request.GET.next %}
+        <input type="hidden" name="next" value="{{ request.GET.next }}">
+      {% endif %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <label class="form-label" for="{{ form.username.id_for_label }}">{{ t.email_address }}</label>
+      {{ form.username }}
+      {{ form.username.errors }}
+
+      <label class="form-label mt-3" for="{{ form.password.id_for_label }}">{{ t.password }}</label>
+      {{ form.password }}
+      {{ form.password.errors }}
+
+      <button class="btn btn-dark w-100 mt-4" type="submit">{{ t.nav_login }} ↗</button>
+    </form>
+
+    <p class="muted text-center mt-4 mb-0">
+      {{ t.new_here }}
+      <a class="text-link" href="{% url 'register' %}">{{ t.nav_register }}</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

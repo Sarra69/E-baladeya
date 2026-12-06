@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Server error | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell">
+  <div class="container">
+    <div class="form-panel" style="max-width:600px;margin:40px auto;">
+      <p class="section-kicker">Error 500</p>
+      <h1>Something went wrong.</h1>
+      <p class="muted">An unexpected error occurred while processing your request. Please try again in a moment.</p>
+      <a class="btn btn-dark mt-3" href="{% url 'home' %}">Return home ↗</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}E-Baladiya | {{ t.hero_eyebrow }}{% endblock %}
+{% block content %}
+
+<!-- 1. GRAND SUNLIT TUNISIAN BALADIYA HERO -->
+<section class="tn-hero">
+  <img
+    src="{% static 'images/tunis_baladiya_hero.jpg' %}?v=202610"
+    alt="{% if current_lang == 'ar' %}قصر بلدية تونس بالقصبة{% elif current_lang == 'fr' %}Hôtel de Ville de Tunis — Place de la Kasbah{% else %}Tunis City Hall — Place de la Kasbah{% endif %}"
+    class="tn-hero-bg"
+  >
+  <div class="tn-hero-scrim" aria-hidden="true"></div>
+  <div class="container tn-hero-content">
+    <div class="row">
+      <div class="col-lg-6 col-xl-5">
+        <p class="tn-hero-kicker">
+          <span class="tn-badge-dot"></span>
+          <span>{{ t.hero_eyebrow }}</span>
+        </p>
+        <h1>{{ t.hero_title_start }} <em>{{ t.hero_title_em }}</em></h1>
+        <p class="tn-hero-lead">{{ t.hero_lead }}</p>
+
+        <!-- Clean Direct Search -->
+        <form class="tn-hero-search" method="get" action="{% url 'services' %}">
+          <svg class="tn-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            type="search"
+            name="search"
+            placeholder="{% if current_lang == 'ar' %}ابحث عن خدمة: مضمون ولادة، رخصة بناء...{% elif current_lang == 'fr' %}Rechercher : extrait de naissance, permis de bâtir...{% else %}Search: birth extract, building permit...{% endif %}"
+            aria-label="Search municipal services"
+          >
+          <button type="submit" class="btn tn-btn-crimson">
+            {% if current_lang == 'ar' %}بحث{% elif current_lang == 'fr' %}Chercher{% else %}Search{% endif %}
+          </button>
+        </form>
+
+        <!-- Subtle 1-Click Quick Links (3 clean items, zero clutter) -->
+        <div class="tn-quick-pills">
+          <a href="{% url 'service_detail_slug' 'birth-certificate-extract' %}">{% if current_lang == 'ar' %}مضمون ولادة{% elif current_lang == 'fr' %}Extrait de naissance{% else %}Birth extract{% endif %}</a>
+          <a href="{% url 'service_detail_slug' 'signature-legalization' %}">{% if current_lang == 'ar' %}التعريف بالإمضاء{% elif current_lang == 'fr' %}Légalisation{% else %}Legalization{% endif %}</a>
+          <a href="{% url 'service_detail_slug' 'building-permit' %}">{% if current_lang == 'ar' %}رخصة بناء{% elif current_lang == 'fr' %}Permis de bâtir{% else %}Building permit{% endif %}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. CLEAN CIVIC METRICS STRIP (SITS BELOW HERO SO BUILDING IS NEVER CUT OFF) -->
+<section class="tn-stats-strip">
+  <div class="container">
+    <div class="tn-stats-bar">
+      <div class="tn-stat-item">
+        <div class="tn-stat-icon teal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+        </div>
+        <div>
+          <strong>16</strong>
+          <span>{% if current_lang == 'ar' %}خدمة بلدية تونسية معتمدة{% elif current_lang == 'fr' %}Services municipaux officiels{% else %}Official Tunisian Services{% endif %}</span>
+        </div>
+      </div>
+      <div class="tn-stat-item">
+        <div class="tn-stat-icon crimson">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+        </div>
+        <div>
+          <strong dir="ltr">QR · 24/7</strong>
+          <span>{% if current_lang == 'ar' %}استخراج فوري بختم إلكتروني{% elif current_lang == 'fr' %}Délivrance instantanée par QR{% else %}Instant QR-Verified Extracts{% endif %}</span>
+        </div>
+      </div>
+      <div class="tn-stat-item">
+        <div class="tn-stat-icon gold">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <div>
+          <strong>{% if current_lang == 'ar' %}أقل من 24 س{% else %}<span dir="ltr">≤ 24h</span>{% endif %}</strong>
+          <span>{% if current_lang == 'ar' %}مراجعة سريعة من أعوان البلدية{% elif current_lang == 'fr' %}Validation rapide par les agents{% else %}Fast Municipal Agent Review{% endif %}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. BROWSE BY MUNICIPAL CATEGORY -->
+<section class="tn-section tn-categories-section">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">{% if current_lang == 'ar' %}المصالح البلدية{% elif current_lang == 'fr' %}Départements municipaux{% else %}Municipal Departments{% endif %}</p>
+        <h2>{% if current_lang == 'ar' %}اختر المصلحة البلدية المناسبة{% elif current_lang == 'fr' %}Explorez par domaine municipal{% else %}Browse by municipal category{% endif %}</h2>
+      </div>
+      <a class="text-link" href="{% url 'services' %}">{{ t.view_all_services }} <span>↗</span></a>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-6 col-md-4 col-lg">
+        <a class="tn-cat-card" href="{% url 'services' %}?category=civil-status">
+          <span class="tn-cat-icon teal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></span>
+          <strong>{% if current_lang == 'ar' %}الحالة المدنية{% elif current_lang == 'fr' %}État civil{% else %}Civil Status{% endif %}</strong>
+          <small>{% if current_lang == 'ar' %}مضامين، ترسيم، دفتر عائلي{% elif current_lang == 'fr' %}Extraits, actes, livret{% else %}Extracts, acts, family book{% endif %}</small>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg">
+        <a class="tn-cat-card" href="{% url 'services' %}?category=certification">
+          <span class="tn-cat-icon crimson"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="5"/><path d="M8.5 13 7 22l5-3 5 3-1.5-9"/></svg></span>
+          <strong>{% if current_lang == 'ar' %}التعريف والمطابقة{% elif current_lang == 'fr' %}Légalisation{% else %}Certification{% endif %}</strong>
+          <small>{% if current_lang == 'ar' %}تعريف بالإمضاء ومطابقة نسخ{% elif current_lang == 'fr' %}Signatures &amp; copies{% else %}Legalization &amp; copies{% endif %}</small>
+        </a>
+      </div>
+      <div class="col-6 col-md-4 col-lg">
+        <a class="tn-cat-card" href="{% url 'services' %}?category=urbanism">
+          <span class="tn-cat-icon gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-5h6v5"/></svg></span>
+          <strong>{% if current_lang == 'ar' %}التهيئة العمرانية{% elif current_lang == 'fr' %}Urbanisme{% else %}Urbanism{% endif %}</strong>
+          <small>{% if current_lang == 'ar' %}رخص بناء وتقسيم عقاري{% elif current_lang == 'fr' %}Permis &amp; lotissements{% else %}Building &amp; subdivision{% endif %}</small>
+        </a>
+      </div>
+      <div class="col-6 col-md-6 col-lg">
+        <a class="tn-cat-card" href="{% url 'services' %}?category=public-space">
+          <span class="tn-cat-icon teal"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+          <strong>{% if current_lang == 'ar' %}الفضاء العمومي{% elif current_lang == 'fr' %}Espace public{% else %}Public Space{% endif %}</strong>
+          <small>{% if current_lang == 'ar' %}إشغال رصيف وتسمية نهج{% elif current_lang == 'fr' %}Trottoir &amp; adressage{% else %}Sidewalk &amp; street naming{% endif %}</small>
+        </a>
+      </div>
+      <div class="col-12 col-md-6 col-lg">
+        <a class="tn-cat-card" href="{% url 'services' %}?category=local-authorizations">
+          <span class="tn-cat-icon crimson"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></span>
+          <strong>{% if current_lang == 'ar' %}التراخيص المحلية{% elif current_lang == 'fr' %}Autorisations{% else %}Authorizations{% endif %}</strong>
+          <small>{% if current_lang == 'ar' %}رخص الحفلات العائلية{% elif current_lang == 'fr' %}Cérémonies familiales{% else %}Family ceremonies{% endif %}</small>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. HOW IT WORKS (CLEAN 4-STEP TUNISIAN JOURNEY) -->
+<section class="tn-section tn-how-section" id="how-it-works">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">{{ t.how_kicker }}</p>
+        <h2>{{ t.how_title }}</h2>
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3"><div class="tn-step-card" data-step="01"><h3>{{ t.step1_title }}</h3><p>{{ t.step1_body }}</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="tn-step-card" data-step="02"><h3>{{ t.step2_title }}</h3><p>{{ t.step2_body }}</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="tn-step-card" data-step="03"><h3>{{ t.step3_title }}</h3><p>{{ t.step3_body }}</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="tn-step-card" data-step="04"><h3>{{ t.step4_title }}</h3><p>{{ t.step4_body }}</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. MOST REQUESTED SERVICES -->
+<section class="tn-section services-section">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">{{ t.popular_kicker }}</p>
+        <h2>{{ t.popular_title }}</h2>
+      </div>
+      <a class="text-link" href="{% url 'services' %}">{{ t.view_all_services }} <span>↗</span></a>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <a class="service-card d-block" href="{% url 'service_detail_slug' 'birth-certificate-extract' %}">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="service-icon m-0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></div>
+            <span class="tn-speed-pill instant">{% if current_lang == 'ar' %}استخراج فوري{% elif current_lang == 'fr' %}Instantané{% else %}Instant{% endif %}</span>
+          </div>
+          <span class="service-meta">{% if current_lang == 'ar' %}الحالة المدنية{% elif current_lang == 'fr' %}État civil{% else %}Civil status{% endif %}</span>
+          <h3>{{ t.popular_birth_title }}</h3>
+          <p>{{ t.popular_birth_desc }}</p>
+          <div class="service-foot"><span>{{ t.popular_birth_docs }}</span><strong>{{ t.view_service }} ↗</strong></div>
+        </a>
+      </div>
+      <div class="col-md-4">
+        <a class="service-card d-block" href="{% url 'service_detail_slug' 'building-permit' %}">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="service-icon m-0 crimson"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M9 21v-5h6v5"/></svg></div>
+            <span class="tn-speed-pill review">{% if current_lang == 'ar' %}مراجعة العون{% elif current_lang == 'fr' %}Revue agent{% else %}Agent review{% endif %}</span>
+          </div>
+          <span class="service-meta">{% if current_lang == 'ar' %}التهيئة العمرانية{% elif current_lang == 'fr' %}Urbanisme{% else %}Urbanism{% endif %}</span>
+          <h3>{{ t.popular_res_title }}</h3>
+          <p>{{ t.popular_res_desc }}</p>
+          <div class="service-foot"><span>{{ t.popular_res_docs }}</span><strong>{{ t.view_service }} ↗</strong></div>
+        </a>
+      </div>
+      <div class="col-md-4">
+        <a class="service-card d-block" href="{% url 'service_detail_slug' 'signature-legalization' %}">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="service-icon m-0 gold"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M8.5 13 7 22l5-3 5 3-1.5-9"/></svg></div>
+            <span class="tn-speed-pill instant">{% if current_lang == 'ar' %}استخراج فوري{% elif current_lang == 'fr' %}Instantané{% else %}Instant{% endif %}</span>
+          </div>
+          <span class="service-meta">{% if current_lang == 'ar' %}التعريف والمطابقة{% elif current_lang == 'fr' %}Légalisation{% else %}Certification{% endif %}</span>
+          <h3>{{ t.popular_biz_title }}</h3>
+          <p>{{ t.popular_biz_desc }}</p>
+          <div class="service-foot"><span>{{ t.popular_biz_docs }}</span><strong>{{ t.view_service }} ↗</strong></div>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. CALM TUNISIAN TRUST CARD -->
+<section class="tn-trust-section" id="trust">
+  <div class="container">
+    <div class="tn-trust-card">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <p class="tn-trust-kicker">{{ t.trust_eyebrow }}</p>
+          <h2>{{ t.trust_title }}</h2>
+          <p class="mb-0">{{ t.trust_body }}</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a class="btn btn-dark px-4 py-2" href="{% url 'services' %}">{{ t.view_all_services }} <span class="arrow">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

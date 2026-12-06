@@ -1,0 +1,19 @@
+Hello {{ recipient.first_name|default:recipient.email }},
+
+{{ title }}
+
+{{ body }}
+{% if application %}
+Request Reference: {{ application.reference_number }}
+Service: {{ application.service.name }}
+Current Status: {{ application.get_status_display }}
+{% endif %}{% if generated_document and generated_document.public_reference %}
+Issued Document Reference: {{ generated_document.public_reference }}
+{% endif %}{% if action_url %}
+Open your request on E-Baladiya: {{ action_url }}
+{% endif %}
+
+For your privacy, documents are not attached directly to this email. Please log in to your E-Baladiya account to view or download them securely.
+
+—
+E-Baladiya Municipal Platform

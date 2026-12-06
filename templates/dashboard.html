@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load static eb_i18n %}
+{% block title %}{{ t.nav_dashboard }} | E-Baladiya{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/app-shell.css' %}">{% endblock %}
+{% block content %}
+<section class="app-shell">
+  <div class="container">
+    <div class="page-head">
+      <div>
+        <p class="section-kicker">{{ t.citizen_space }}</p>
+        <h1>{{ t.good_morning }}, {{ request.user.first_name|default:request.user.email|title }}.</h1>
+      </div>
+      <a class="btn btn-dark mt-3 mt-md-0" href="{% url 'application_create_generic' %}">{{ t.new_request }}</a>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message|t_msg:current_lang }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <div class="metric-grid">
+      <div class="metric"><small>{{ t.active_requests }}</small><strong>{{ active_requests }}</strong></div>
+      <div class="metric"><small>{{ t.completed_requests }}</small><strong class="verify-ok">{{ completed_requests }}</strong></div>
+      <div class="metric"><small>{{ t.action_required }}</small><strong class="text-danger">{{ action_required_requests }}</strong></div>
+    </div>
+
+    <div class="request-list">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="m-0">{{ t.my_requests }}</h3>
+        {% if total_applications_count %}
+        <a class="text-link" href="{% url 'citizen_requests_list' %}">{{ t.view_all_requests }} ({{ total_applications_count }}) ↗</a>
+        {% endif %}
+      </div>
+      {% for application in recent_applications %}
+      <div class="request-row">
+        <div>
+          <div class="request-title"><a href="{{ application.detail_url }}" class="text-decoration-none text-dark">{{ application.service|svc_name:current_lang }}</a></div>
+          <div class="request-ref">{{ application.reference_number }}</div>
+        </div>
+        <span class="status {% if application.status == 'completed' %}complete{% elif application.status == 'correction_required' or application.status == 'additional_documents_required' or application.status == 'rejected' %}issue{% else %}pending{% endif %}">
+          {{ application|app_status:current_lang }}
+        </span>
+        <span class="muted">{{ application.updated_at|date:"d/m/Y, H:i" }}</span>
+        <div>
+          <a href="{{ application.dashboard_url }}" class="btn btn-outline-dark btn-sm">
+            {% if application.status == 'correction_required' or application.status == 'additional_documents_required' %}{{ t.continue_action }} ↗{% else %}{{ t.open_action }} ↗{% endif %}
+          </a>
+        </div>
+      </div>
+      {% empty %}
+      <p class="muted mb-0">{{ t.no_requests_yet }}</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
